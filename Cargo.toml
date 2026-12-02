@@ -1,0 +1,12 @@
+[package]
+name = "homelab-fleet-probe"
+version = "0.1.0"
+edition = "2021"
+description = "Zero-dependency Rust concurrent Homelab, RF-node & Gitea fleet health probe + Prometheus exporter"
+license = "MIT"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true

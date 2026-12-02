@@ -1,0 +1,14 @@
+name: Gitea Rust CI
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cargo test
+          cargo build --release
