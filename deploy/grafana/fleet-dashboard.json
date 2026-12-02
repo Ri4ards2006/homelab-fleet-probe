@@ -1,0 +1,23 @@
+{
+  "title": "Homelab Fleet Probe",
+  "uid": "homelab-fleet-probe",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Endpoints Up",
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 0 },
+      "targets": [{ "expr": "fleet_probe_up", "legendFormat": "{{target}}" }]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Probe Latency (ms)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [{ "expr": "fleet_probe_latency_ms", "legendFormat": "{{target}} ({{addr}})" }]
+    }
+  ]
+}
