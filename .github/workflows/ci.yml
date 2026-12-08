@@ -1,17 +1,76 @@
-name: Rust CI
+name: CI
 
 on:
   push:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test-and-build:
+  rust:
+    name: Build, Lint & Test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - run: |
-          cargo test
-          cargo build --release
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Run Clippy
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Run unit tests
+        run: cargo test --locked
+      - name: Build release binary
+        run: |
+          cargo build --release --locked
           ls -lh target/release/homelab-fleet-probe
+
+  docs:
+    name: Docs & Links Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify READMEs, language switchers, and relative links
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+
+          required = {
+              "README.md": "English | [简体中文](README.zh-CN.md)",
+              "README.zh-CN.md": "[English](README.md) | 简体中文",
+          }
+          link_re = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
+          errors = []
+
+          for path, switcher in required.items():
+              if not os.path.isfile(path):
+                  errors.append(f"Missing required doc: {path}")
+                  continue
+              with open(path, encoding="utf-8") as f:
+                  content = f.read()
+              first_line = content.splitlines()[0].strip() if content.splitlines() else ""
+              if switcher not in first_line:
+                  errors.append(f"{path}: missing bidirectional language switcher on line 1")
+              base = os.path.dirname(os.path.abspath(path))
+              for raw in link_re.findall(content):
+                  target = raw.split()[0].split("#")[0]
+                  if not target or target.startswith(("http://", "https://", "mailto:")):
+                      continue
+                  resolved = os.path.normpath(os.path.join(base, target))
+                  if not os.path.exists(resolved):
+                      errors.append(f"{path}: broken relative link -> {target}")
+
+          if errors:
+              for e in errors:
+                  print(f"ERROR: {e}", file=sys.stderr)
+              sys.exit(1)
+          print("All docs checks passed.")
+          PY
